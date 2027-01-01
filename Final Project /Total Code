@@ -1,0 +1,74 @@
+#include <Servo.h>
+
+// --- Pins ---
+const int TRIG_PIN = 7;
+const int ECHO_PIN = 8;
+const int SERVO_PIN = 12;
+
+// --- Settings (change these to fine-tune the flower) ---
+const int ANGLE_OPEN = 175;     // servo angle when the flower is open
+const int ANGLE_CLOSED = 0;     // servo angle when the flower is closed
+const int OPEN_DISTANCE = 10;   // hand closer than this (cm) -> open
+const int CLOSE_DISTANCE = 15;  // hand farther than this (cm) -> close
+const int STEP_DELAY = 10;      // pause per degree in ms (bigger = slower)
+
+Servo myservo;
+int currentAngle = ANGLE_CLOSED;
+bool flowerOpen = false;
+
+// measures the distance in cm
+long measureDistance() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+
+  // no echo = nothing in range -> treat as "far away"
+  if (duration == 0) {
+    return 999;
+  }
+  return duration * 0.034 / 2;
+}
+
+// moves the servo one degree at a time for a smooth movement
+void moveServoSlowly(int targetAngle) {
+  while (currentAngle != targetAngle) {
+    if (currentAngle < targetAngle) {
+      currentAngle++;
+    } else {
+      currentAngle--;
+    }
+    myservo.write(currentAngle);
+    delay(STEP_DELAY);
+  }
+}
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(9600);
+  Serial.println("Flower started");
+  myservo.attach(SERVO_PIN);
+  myservo.write(ANGLE_CLOSED);  // flower starts closed
+}
+
+void loop() {
+  long distance = measureDistance();
+  Serial.println(distance);
+
+  // hand comes close and flower is closed -> open
+  if (!flowerOpen && distance < OPEN_DISTANCE) {
+    moveServoSlowly(ANGLE_OPEN);
+    flowerOpen = true;
+  }
+  // hand moves away and flower is open -> close
+  else if (flowerOpen && distance > CLOSE_DISTANCE) {
+    moveServoSlowly(ANGLE_CLOSED);
+    flowerOpen = false;
+  }
+
+  delay(100);
+}
