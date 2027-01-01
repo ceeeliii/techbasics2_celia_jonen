@@ -1,1 +1,41 @@
+// Testing the Servo with thi code 
 
+#include <Servo.h>
+
+//  Settings 
+const int SERVO_PIN = 12;
+const int MIN_ANGLE = 0;     // lowest angle 
+const int MAX_ANGLE = 180;   // highest angle
+const int START_ANGLE = 90;  // position when the program starts
+
+Servo myservo;
+
+void setup() {
+  Serial.begin(9600);
+  myservo.attach(SERVO_PIN);
+  myservo.write(START_ANGLE);
+  Serial.println("Type an angle between 0 and 180 and press Enter.");
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    // read the whole line the user typed
+    String input = Serial.readStringUntil('\n');
+    input.trim();
+
+    // ignore empty lines
+    if (input.length() == 0) {
+      return;
+    }
+
+    int angle = input.toInt();
+
+    if (angle >= MIN_ANGLE && angle <= MAX_ANGLE) {
+      myservo.write(angle);
+      Serial.print("Servo moves to: ");
+      Serial.println(angle);
+    } else {
+      Serial.println("Angle out of range.");
+    }
+  }
+}
